@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ma Radio</title>
+<meta name="theme-color" content="#07060b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: nuit de studio, énergique et nette. IDEA: une console « ON AIR » de studio radio.
+   PICTURE: la scène « En direct » : nom géant, halo coloré de la station, égaliseur animé.
+   COLOUR: noir violacé, halo par famille de radios, accent rouge ON AIR. TYPE: Unbounded + Inter.
+   LAYOUT: scène en haut, filtres, mosaïque de tuiles, dock lecteur flottant en bas. */
+:root{--bg:#07060b;--panel:rgb(255 255 255/.045);--line:rgb(255 255 255/.09);--ink:#f3f1f7;--mute:#8d8a99;--air:#ff2d55;--glow:#7c4dff;--glow2:#ff2d55;--gold:#ffc53d;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(120px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--air);outline-offset:3px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.stage{position:relative;overflow:hidden;padding:calc(18px + env(safe-area-inset-top)) 0 34px;isolation:isolate}
+.stage::before,.stage::after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.55;transition:background 1s}
+.stage::before{width:62vw;height:62vw;max-width:760px;max-height:760px;left:-14vw;top:-30vw;background:var(--glow)}
+.stage::after{width:46vw;height:46vw;max-width:560px;max-height:560px;right:-12vw;top:-8vw;background:var(--glow2);opacity:.35}
+.grain{position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 1px 1px,rgb(255 255 255/.06) 1px,transparent 0) 0 0/4px 4px;mask:linear-gradient(#000,transparent)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:800 18px/1 Unbounded,sans-serif;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.logo svg{width:28px;height:28px}
+.onair{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;border:1px solid var(--line);font:700 11px Unbounded;letter-spacing:.08em;color:var(--mute);transition:.3s}
+.onair i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.onair.live{color:#fff;background:var(--air);border-color:var(--air);box-shadow:0 0 24px rgb(255 45 85/.6)}
+.onair.live i{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.25}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end;margin-top:clamp(34px,7vw,80px)}
+.kicker{color:var(--mute);font-size:14px;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.kicker b{color:var(--ink);font-weight:600}
+h1{font:800 clamp(38px,8.2vw,104px)/.92 Unbounded,sans-serif;letter-spacing:-.045em;margin:0;text-wrap:balance;overflow-wrap:anywhere;background:linear-gradient(180deg,#fff 30%,rgb(255 255 255/.55));-webkit-background-clip:text;background-clip:text;color:transparent}
+.eq{display:flex;align-items:flex-end;gap:5px;height:clamp(70px,11vw,130px)}
+.eq span{width:clamp(7px,1.1vw,12px);height:12%;border-radius:4px;background:linear-gradient(0deg,var(--glow),var(--glow2));opacity:.35;transition:height .3s}
+.playing .eq span{opacity:1;animation:eq 1s ease-in-out infinite alternate}
+.eq span:nth-child(2n){animation-duration:.7s}.eq span:nth-child(3n){animation-duration:1.3s}.eq span:nth-child(5n){animation-duration:.55s}
+@keyframes eq{0%{height:14%}40%{height:92%}70%{height:38%}100%{height:70%}}
+.quick{display:flex;gap:10px;margin-top:28px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.qf{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);font-weight:600;font-size:14px;transition:.2s}
+.qf:hover{background:rgb(255 255 255/.1);transform:translateY(-1px)}
+.qf.cur{border-color:#fff}
+.qf .av{width:32px;height:32px;font-size:11px;border-radius:50%}
+#vid{display:none;width:100%;max-height:52vh;margin-top:24px;border-radius:20px;background:#000;border:1px solid var(--line)}
+#vid.show{display:block}
+@media(max-width:640px){.hero{grid-template-columns:1fr}.eq{height:56px;order:-1}}
+</style>
+<section class="stage" id="stage">
+  <div class="grain"></div>
+  <div class="wrap">
+    <div class="bar">
+      <div class="logo"><svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="4" fill="#ff2d55"/><path d="M9 9a10 10 0 000 14M23 9a10 10 0 010 14M5 5a15.5 15.5 0 000 22M27 5a15.5 15.5 0 010 22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>Ma Radio</div>
+      <div class="onair" id="onair"><i></i>ON AIR</div>
+    </div>
+    <div class="hero">
+      <div>
+        <div class="kicker" id="kicker">Sans pub dans l'appli · <b>160 stations</b></div>
+        <h1 id="ttl">Choisissez une radio</h1>
+      </div>
+      <div class="eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    </div>
+    <div class="quick" id="quick" aria-label="Favoris rapides"></div>
+    <video id="vid" playsinline></video>
+  </div>
+</section>
+
+<style>
+.tools{position:sticky;top:0;z-index:4;background:rgb(7 6 11/.78);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line);padding:12px 0 0}
+.row1{display:flex;gap:10px;align-items:center}
+.search{flex:1;position:relative}
+.search svg{position:absolute;left:16px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--mute)}
+.search input{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:0 16px 0 44px;font-size:16px;transition:.2s}
+.search input:focus{border-color:rgb(255 255 255/.35);background:rgb(255 255 255/.08);outline:none}
+.ghost{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:14px;white-space:nowrap;transition:.2s}
+.ghost:hover{background:rgb(255 255 255/.1)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0;scrollbar-width:none}
+.chip{flex:none;height:36px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:13.5px;font-weight:500;color:var(--mute);white-space:nowrap;transition:.2s}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+.chip b{font-weight:600;opacity:.5;margin-left:5px}
+@media(max-width:640px){.ghost .t{display:none}.ghost{width:46px;padding:0;display:grid;place-items:center}}
+</style>
+<div class="tools">
+  <div class="wrap">
+    <div class="row1">
+      <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Rock 90, FG, info, jazz…" aria-label="Rechercher une radio"></label>
+      <button class="ghost" id="check" title="Vérifier les flux"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5"/></svg><span class="t" id="checkT">Vérifier les flux</span></button>
+      <button class="ghost" id="addBtn" title="Ajouter un flux"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg><span class="t">Ajouter</span></button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+</div>
+
+<style>
+main{padding-top:8px}
+h2{font:700 clamp(20px,2.6vw,28px)/1.1 Unbounded,sans-serif;letter-spacing:-.03em;margin:38px 0 16px;display:flex;align-items:baseline;gap:10px}
+h2 span{font:500 13px Inter;color:var(--mute);letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,178px),1fr));gap:12px}
+.tile{position:relative;border-radius:20px;background:var(--panel);border:1px solid var(--line);padding:14px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s;overflow:hidden}
+.tile:hover{transform:translateY(-3px);background:rgb(255 255 255/.075);border-color:rgb(255 255 255/.18)}
+.tile.cur{border-color:transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(135deg,var(--glow),var(--glow2)) border-box;border:1.5px solid transparent}
+.av{aspect-ratio:1;width:100%;border-radius:14px;display:grid;place-items:center;font:800 clamp(20px,3vw,30px)/1 Unbounded;letter-spacing:-.04em;color:#fff;position:relative;overflow:hidden}
+.av::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 20%,rgb(255 255 255/.35),transparent 55%)}
+.tile .pl{position:absolute;right:8px;bottom:8px;z-index:2;width:44px;height:44px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;opacity:0;transform:translateY(8px) scale(.9);transition:.25s;box-shadow:0 8px 24px rgb(0 0 0/.4)}
+.tile .pl svg{width:18px;height:18px}
+.tile:hover .pl,.tile.cur .pl{opacity:1;transform:none}
+.nm{font-weight:600;font-size:14.5px;margin-top:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em}
+.ct{font-size:12.5px;color:var(--mute);margin-top:2px;display:flex;align-items:center;gap:6px}
+.hd{width:7px;height:7px;border-radius:50%;display:none}.hd.ok{display:block;background:#30d158}.hd.ko{display:block;background:var(--air)}.hd.wt{display:block;background:var(--gold);animation:blink 1s infinite}
+.star{position:absolute;left:20px;top:20px;width:40px;height:40px;border-radius:50%;border:0;background:rgb(0 0 0/.35);backdrop-filter:blur(8px);color:rgb(255 255 255/.7);display:grid;place-items:center;z-index:1;transition:.2s}
+.star svg{width:18px;height:18px}.star:hover{color:#fff}.star.on{color:var(--gold);background:rgb(0 0 0/.55)}
+.empty{padding:34px;border:1px dashed var(--line);border-radius:20px;color:var(--mute);text-align:center}
+footer{color:var(--mute);font-size:13px;padding:48px 0 20px;max-width:70ch}
+@media(max-width:420px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{padding:10px;border-radius:16px}.star{left:14px;top:14px}.tile .pl{display:none}}
+</style>
+<main class="wrap">
+  <div id="out"></div>
+  <footer>Flux vérifiés le 7 décembre 2026. Il n'y a pas de pub dans l'appli, mais les pubs que certaines radios diffusent à l'antenne restent dans leur flux. Si un flux tombe, le lecteur passe tout seul au flux de secours. Les favoris sont enregistrés dans ce navigateur.</footer>
+</main>
+
+<style>
+.dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,calc(100% - 20px));z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 12px 10px 10px;border-radius:24px;background:rgb(22 20 30/.72);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgb(255 255 255/.12);box-shadow:0 20px 60px rgb(0 0 0/.55)}
+.dock .av{width:52px;border-radius:14px;font-size:15px}
+.dn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ds{font-size:12.5px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+.dot{width:7px;height:7px;border-radius:50%;background:#555;flex:none}.dot.live{background:#30d158;box-shadow:0 0 8px #30d158}.dot.wait{background:var(--gold);animation:blink 1s infinite}.dot.err{background:var(--air)}
+.ctl{display:flex;align-items:center;gap:4px}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink);transition:.15s}
+.ib:hover{background:rgb(255 255 255/.08)}
+.ib svg{width:20px;height:20px}.ib.on{color:var(--gold)}
+.big{width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#000;display:grid;place-items:center;transition:transform .15s}
+.big:active{transform:scale(.94)}.big svg{width:22px;height:22px}
+.vol{width:92px;accent-color:#fff}
+@media(max-width:640px){.vol,#prev{display:none}.dock{gap:10px}.dock .av{width:46px}}
+dialog{border:1px solid var(--line);border-radius:24px;background:#15131c;color:var(--ink);padding:24px;width:min(440px,92vw)}
+dialog::backdrop{background:rgb(0 0 0/.6);backdrop-filter:blur(6px)}
+dialog h3{font:700 20px Unbounded;margin:0 0 6px;letter-spacing:-.02em}
+dialog label{display:block;font-size:13px;color:var(--mute);margin:14px 0 6px}
+dialog input{width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font-size:16px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.primary{background:#fff;color:#000;border-color:#fff}
+</style>
+<div class="dock" role="region" aria-label="Lecteur">
+  <div class="av" id="dAv" style="background:#2a2735">♪</div>
+  <div><div class="dn" id="dName">Aucune radio</div><div class="ds"><span class="dot" id="dot"></span><span id="st">Prêt</span></div></div>
+  <div class="ctl">
+    <button class="ib" id="favNow" aria-label="Favori"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z"/></svg></button>
+    <button class="ib" id="prev" aria-label="Favori précédent"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="big" id="play" aria-label="Lecture"><svg viewBox="0 0 24 24" fill="currentColor" id="pic"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <button class="ib" id="next" aria-label="Favori suivant"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+    <input class="vol" type="range" id="vol" min="0" max="1" step="0.02" value="0.9" aria-label="Volume">
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form id="addForm" method="dialog">
+    <h3>Ajouter un flux</h3>
+    <div style="color:var(--mute);font-size:14px">Une radio qui manque ? Collez l'adresse de son flux.</div>
+    <label for="fName">Nom</label><input id="fName" required placeholder="Ma webradio">
+    <label for="fUrl">Adresse du flux (https, .mp3, .aac ou .m3u8)</label><input id="fUrl" required type="url" placeholder="https://…">
+    <div class="acts"><button type="button" class="ghost" id="cancel">Annuler</button><button class="ghost primary">Ajouter</button></div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+<script>
+{
+const RAW = [["Radio France", "France Inter", ["https://icecast.radiofrance.fr/franceinter-hifi.aac", "https://stream.radiofrance.fr/franceinter/franceinter_hifi.m3u8?id=radiofrance"]], ["Radio France", "franceinfo", ["https://icecast.radiofrance.fr/franceinfo-hifi.aac", "https://icecast.radiofrance.fr/franceinfo-lofi.aac"]], ["Radio France", "France Culture", ["https://icecast.radiofrance.fr/franceculture-hifi.aac", "https://stream.radiofrance.fr/franceculture/franceculture_hifi.m3u8?id=radiofrance"]], ["Radio France", "France Musique", ["https://icecast.radiofrance.fr/francemusique-hifi.aac", "https://stream.radiofrance.fr/francemusique/francemusique.m3u8?id=radiofrance"]], ["Radio France", "FIP", ["https://icecast.radiofrance.fr/fip-hifi.aac", "https://stream.radiofrance.fr/fip/fip_hifi.m3u8?id=radiofrance"]], ["Radio France", "Mouv'", ["https://icecast.radiofrance.fr/mouv-hifi.aac", "https://stream.radiofrance.fr/mouv/mouv.m3u8"]], ["Radio France", "ici Nord (ex France Bleu)", ["https://icecast.radiofrance.fr/fbnord-midfi.mp3", "https://stream.radiofrance.fr/fbnord/fbnord_hifi.m3u8"]], ["Radio France", "ici Paris (ex France Bleu)", ["https://icecast.radiofrance.fr/fb1071-hifi.aac"]], ["Info & généralistes", "RTL", ["https://icecast.rtl.fr/rtl-1-44-128", "https://live.m6radio.quortex.io/webM89Hc99XApzgfhXNX8ASN5/grouprtl/national/short/audio-64000/index.m3u8"]], ["Info & généralistes", "Europe 1", ["https://europe1.lmn.fm/europe1.mp3"]], ["Info & généralistes", "RMC", ["https://audio.bfmtv.com/rmcradio_128.mp3", "https://hls-rmc.nextradiotv.com/no_ssai/128k/media.m3u8"]], ["Info & généralistes", "BFM Business", ["https://audio.bfmtv.com/bfmbusiness_128.mp3"]], ["Info & généralistes", "BFM Radio", ["https://audio.bfmtv.com/bfmradio_128.mp3"]], ["Info & généralistes", "Sud Radio", ["https://live.sudradio.fr/sudradio-mp3-128", "https://ice.creacast.com/sudradio"]], ["Info & généralistes", "RFI Monde", ["https://rfimonde64k.ice.infomaniak.ch/rfimonde-64.mp3", "https://rfiafrique64k.ice.infomaniak.ch/rfimonde-64.mp3"]], ["Info & généralistes", "Radio Classique", ["https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3"]], ["Info & généralistes", "RCF", ["https://rcf.streamakaci.com/rcfdigital.mp3"]], ["Info & généralistes", "Radio Notre Dame", ["https://windu.radionotredame.net/RadioNotreDame-Fm.mp3"]], ["Info & généralistes", "Radio Courtoisie", ["https://ice.creacast.com/radio-courtoisie"]], ["Musicales", "NRJ", ["https://streaming.nrjaudio.fm/oumvmk8fnozc", "https://scdn.nrjaudio.fm/adwz2/fr/30001/mp3_128.mp3"]], ["Musicales", "Nostalgie", ["https://streaming.nrjaudio.fm/oug7girb92oc"]], ["Musicales", "Chérie FM", ["https://streaming.nrjaudio.fm/ouuku85n3nje", "https://cdnradio.streamakaci.com/cheriefm1.mp3"]], ["Musicales", "Rire & Chansons", ["https://streaming.nrjaudio.fm/ousguym4z85f"]], ["Musicales", "RTL2", ["https://icecast.rtl2.fr/rtl2-1-44-128", "https://icecast.rtl.fr/rtl2-1-44-128"]], ["Musicales", "Europe 2", ["https://europe2.lmn.fm/europe2.mp3", "https://europe2.lmn.fm/europe2-85000/playlist.m3u8"]], ["Musicales", "RFM", ["https://rfm.lmn.fm/rfm.mp3"]], ["Musicales", "Skyrock", ["https://icecast.skyrock.net/s/natio_mp3_128k"]], ["Musicales", "Radio Nova", ["https://novazz.ice.infomaniak.ch/novazz-128.mp3"]], ["Musicales", "OÜI FM", ["https://ouifm.ice.infomaniak.ch/ouifm-high.mp3"]], ["Musicales", "TSF Jazz", ["https://tsfjazz.ice.infomaniak.ch/tsfjazz-high.mp3"]], ["Musicales", "Jazz Radio", ["https://jazzradio.ice.infomaniak.ch/jazzradio-high.aac"]], ["Musicales", "Radio Meuh", ["https://radiomeuh2.ice.infomaniak.ch/radiomeuh2-128.mp3"]], ["Musicales", "M Radio", ["https://mfm.ice.infomaniak.ch/mfm-128.mp3"]], ["Musicales", "Virage Radio", ["https://virageradio.ice.infomaniak.ch/virageradio-high.mp3"]], ["Musicales", "Latina", ["https://start-latina.ice.infomaniak.ch/start-latina-high.mp3"]], ["Musicales", "Voltage", ["https://start-voltage.ice.infomaniak.ch/start-voltage-high.mp3"]], ["Musicales", "Générations", ["https://generationfm.ice.infomaniak.ch/generationfm-high.mp3"]], ["Musicales", "Ado", ["https://start-adofm.ice.infomaniak.ch/start-adofm-high.mp3"]], ["Musicales", "Alouette", ["https://alouette.ice.infomaniak.ch/alouette-high.mp3"]], ["Musicales", "Hit West", ["https://stream.rcs.revma.com/5n0e0dhnfm3vv"]], ["Musicales", "Radio FG", ["https://stream.rcs.revma.com/wknqhm4yuchvv", "https://radiofg.impek.com/fg"]], ["Musicales", "Fun Radio", ["https://icecast.funradio.fr/fun-1-44-128", "https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/groupfun/national/long/index.m3u8"]], ["Fun Radio – webradios", "Fun Radio Anthologie", ["https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/webradio/funanthologie/130/audio-64000/index.m3u8"]], ["Fun Radio – webradios", "Fun Radio Latino", ["https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/webradio/funlatino/130/audio-64000/index.m3u8"]], ["Fun Radio – webradios", "Fun Radio Nouveautés", ["https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/webradio/freshfun/130/audio-64000/index.m3u8"]], ["Fun Radio – webradios", "Fun Radio Pop Dance", ["https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/webradio/funpopdance/130/audio-64000/index.m3u8"]], ["Fun Radio – webradios", "Fun Radio Remix", ["https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/webradio/fun-radio-remix/short/audio-64000/index.m3u8"]], ["Fun Radio – webradios", "Fun Radio Running", ["https://live.m6radio.quortex.io/webpHJPXnXrN7B6J7Q8mcqmxP/webradio/funradio-running/130/audio-64000/index.m3u8"]], ["Nostalgie – webradios", "Nostalgie Rock 90", ["https://streaming.nrjaudio.fm/ou6pd7xp336f"]], ["Nostalgie – webradios", "Nostalgie Rock 80", ["https://streaming.nrjaudio.fm/ouw8xhsk6j4d"]], ["Nostalgie – webradios", "Nostalgie Rock 70", ["https://streaming.nrjaudio.fm/oug7nsrb92oc"]], ["Nostalgie – webradios", "Nostalgie Rock", ["https://streaming.nrjaudio.fm/ouwrpwsk6j4d"]], ["Nostalgie – webradios", "Nostalgie Pop Rock", ["https://streaming.nrjaudio.fm/ousr8wm4z85f"]], ["Nostalgie – webradios", "Nostalgie Heavy Rock", ["https://streaming.nrjaudio.fm/ou5e3qirv93h"]], ["Nostalgie – webradios", "Nostalgie HQ (AAC 320k)", ["https://streaming.nrjaudio.fm/oua8a3w2dqao"]], ["Nostalgie – webradios", "Nostalgie 100% Français 80", ["https://streaming.nrjaudio.fm/ouo6kg7nfibk"]], ["Nostalgie – webradios", "Nostalgie 100% Français 90", ["https://streaming.nrjaudio.fm/oumvgz8fnozc"]], ["Nostalgie – webradios", "Nostalgie 500 Tubes 80", ["https://streaming.nrjaudio.fm/ousvgwm4z85f"]], ["Nostalgie – webradios", "Nostalgie 60", ["https://streaming.nrjaudio.fm/ousrg6m4z85f"]], ["Nostalgie – webradios", "Nostalgie 60 70", ["https://streaming.nrjaudio.fm/ougfkxrb92oc"]], ["Nostalgie – webradios", "Nostalgie 70", ["https://streaming.nrjaudio.fm/ouvtu2oarp52"]], ["Nostalgie – webradios", "Nostalgie 80", ["https://streaming.nrjaudio.fm/ou8ovpgk7oiu"]], ["Nostalgie – webradios", "Nostalgie 80 90", ["https://streaming.nrjaudio.fm/ou62iyxp336f"]], ["Nostalgie – webradios", "Nostalgie 90", ["https://streaming.nrjaudio.fm/ousg2xm4z85f"]], ["Nostalgie – webradios", "Nostalgie À La Cool", ["https://streaming.nrjaudio.fm/ou4mxxhtd2ko"]], ["Nostalgie – webradios", "Nostalgie Best Of 70 80 90", ["https://streaming.nrjaudio.fm/oumrpo8fnozc"]], ["Nostalgie – webradios", "Nostalgie Big Ben", ["https://streaming.nrjaudio.fm/ouwrajsk6j4d"]], ["Nostalgie – webradios", "Nostalgie Blues", ["https://streaming.nrjaudio.fm/ou8ordgk7oiu"]], ["Nostalgie – webradios", "Nostalgie British 80", ["https://streaming.nrjaudio.fm/ou3kmvuizv6i"]], ["Nostalgie – webradios", "Nostalgie Céline Dion", ["https://streaming.nrjaudio.fm/ou2q4fpw5hs7"]], ["Nostalgie – webradios", "Nostalgie Chansons Françaises", ["https://streaming.nrjaudio.fm/ou3ci9uizv6i"]], ["Nostalgie – webradios", "Nostalgie Culture Française", ["https://streaming.nrjaudio.fm/oujuxgnxeb5p"]], ["Nostalgie – webradios", "Nostalgie Dance Party 90", ["https://streaming.nrjaudio.fm/ougobwrb92oc"]], ["Nostalgie – webradios", "Nostalgie Dance 90", ["https://stream.rcs.revma.com/54xm7543ehuvv"]], ["Nostalgie – webradios", "Nostalgie Disco Fever", ["https://streaming.nrjaudio.fm/ou4swshtd2ko"]], ["Nostalgie – webradios", "Nostalgie Disco Funk", ["https://streaming.nrjaudio.fm/ougf4brb92oc"]], ["Nostalgie – webradios", "Nostalgie EuroDance", ["https://streaming.nrjaudio.fm/ouucsb5n3nje"]], ["Nostalgie – webradios", "Nostalgie Fans des Années 80", ["https://streaming.nrjaudio.fm/ouj3qxnxeb5p"]], ["Nostalgie – webradios", "Nostalgie French Party 80", ["https://streaming.nrjaudio.fm/ouamxmw2dqao"]], ["Nostalgie – webradios", "Nostalgie Funk", ["https://streaming.nrjaudio.fm/ouhm27apu6pb"]], ["Nostalgie – webradios", "Nostalgie Funky Collector", ["https://streaming.nrjaudio.fm/ou7x6kf3s5gi"]], ["Nostalgie – webradios", "Nostalgie Funky Party", ["https://streaming.nrjaudio.fm/ou8o39gk7oiu"]], ["Nostalgie – webradios", "Nostalgie Génération 80", ["https://streaming.nrjaudio.fm/ounu3fqn5eyc"]], ["Nostalgie – webradios", "Nostalgie Génération 90", ["https://streaming.nrjaudio.fm/oumokb8fnozc"]], ["Nostalgie – webradios", "Nostalgie Italia", ["https://streaming.nrjaudio.fm/oubyqnj25zuw"]], ["Nostalgie – webradios", "Nostalgie Italo Disco", ["https://streaming.nrjaudio.fm/oumvj78fnozc"]], ["Nostalgie – webradios", "Nostalgie Jazz", ["https://streaming.nrjaudio.fm/ouo6uw7nfibk"]], ["Nostalgie – webradios", "Nostalgie Légendes", ["https://streaming.nrjaudio.fm/ou8ouhgk7oiu"]], ["Nostalgie – webradios", "Nostalgie Les 80 Plus Grands Tubes 80", ["https://streaming.nrjaudio.fm/ouwg8usk6j4d"]], ["Nostalgie – webradios", "Nostalgie Les Plus Grands Slows", ["https://streaming.nrjaudio.fm/ouq5ucyoeo8p"]], ["Nostalgie – webradios", "Nostalgie Les Plus Grands Tubes", ["https://streaming.nrjaudio.fm/ourf3jvukkaq"]], ["Nostalgie – webradios", "Nostalgie Les Plus Grands Tubes Français", ["https://streaming.nrjaudio.fm/out2xi6ubafg"]], ["Nostalgie – webradios", "Nostalgie 80 Les Tubes N°1", ["https://streaming.nrjaudio.fm/ouo6im7nfibk"]], ["Nostalgie – webradios", "Nostalgie Les Tubes Mixés", ["https://streaming.nrjaudio.fm/oua8s5w2dqao"]], ["Nostalgie – webradios", "Nostalgie Megatubes", ["https://streaming.nrjaudio.fm/ouh889apu6pb"]], ["Nostalgie – webradios", "Nostalgie Michael Jackson", ["https://streaming.nrjaudio.fm/ou87iagk7oiu"]], ["Nostalgie – webradios", "Nostalgie Mini Mix", ["https://streaming.nrjaudio.fm/ou4wtxhtd2ko"]], ["Nostalgie – webradios", "Nostalgie Mix 80", ["https://streaming.nrjaudio.fm/ouagk2w2dqao"]], ["Nostalgie – webradios", "Nostalgie New Wave", ["https://streaming.nrjaudio.fm/oudj9w2h9r57"]], ["Nostalgie – webradios", "Nostalgie Party", ["https://streaming.nrjaudio.fm/ouqis8yoeo8p"]], ["Nostalgie – webradios", "Nostalgie Pépites Maxi 45 Tours", ["https://streaming.nrjaudio.fm/ougf6krb92oc"]], ["Nostalgie – webradios", "Nostalgie Poètes", ["https://streaming.nrjaudio.fm/oua8s6w2dqao"]], ["Nostalgie – webradios", "Nostalgie Route 66", ["https://streaming.nrjaudio.fm/oug7vkrb92oc"]], ["Nostalgie – webradios", "Nostalgie Saturday Night", ["https://streaming.nrjaudio.fm/ou5evgirv93h"]], ["Nostalgie – webradios", "Nostalgie Slow 80", ["https://streaming.nrjaudio.fm/oufdxmtx4thg"]], ["Nostalgie – webradios", "Nostalgie Soul", ["https://streaming.nrjaudio.fm/oudjpq2h9r57"]], ["Nostalgie – webradios", "Nostalgie Tous les Tubes Tous les Styles", ["https://streaming.nrjaudio.fm/oupqj5bgddr9"]], ["Nostalgie – webradios", "Nostalgie Tube Machine", ["https://streaming.nrjaudio.fm/ouo6t37nfibk"]], ["Nostalgie – webradios", "Nostalgie USA 80", ["https://streaming.nrjaudio.fm/ounusuqn5eyc"]], ["Nostalgie – webradios", "Nostalgie Vos Pépites 80", ["https://streaming.nrjaudio.fm/oumov98fnozc"]], ["Radio FG – webradios", "FG Apéro", ["https://stream.rcs.revma.com/3xvpxq50e2uvv"]], ["Radio FG – webradios", "FG At Home", ["https://stream.rcs.revma.com/ptaswwyza43vv"]], ["Radio FG – webradios", "FG At Work", ["https://stream.rcs.revma.com/2v1zz979n98uv"]], ["Radio FG – webradios", "FG Beatport", ["https://stream.rcs.revma.com/vb3b5749n98uv"]], ["Radio FG – webradios", "FG Belgium", ["https://stream.rcs.revma.com/5wesqhfap98uv"]], ["Radio FG – webradios", "FG Bob Sinclar", ["https://stream.rcs.revma.com/wphm12m4403vv"]], ["Radio FG – webradios", "FG Buddha Bar", ["https://stream.rcs.revma.com/zn73zqg1t7uvv"]], ["Radio FG – webradios", "FG Chic", ["https://stream.rcs.revma.com/cgvrymb6p98uv", "https://radiofg.impek.com/fgc.mp3"]], ["Radio FG – webradios", "FG Chic & Chill", ["https://stream.rcs.revma.com/d9ucg01d0chvv"]], ["Radio FG – webradios", "FG Chic Berlin", ["https://stream.rcs.revma.com/8actzfn0742vv.mp3", "https://stream.rcs.revma.com/3x5uxtcxgkhvv"]], ["Radio FG – webradios", "FG Chic Ibiza", ["https://stream.rcs.revma.com/z8v9hmhp0f3vv"]], ["Radio FG – webradios", "FG Chic Lounge", ["https://stream.rcs.revma.com/1grpmk88n98uv"]], ["Radio FG – webradios", "FG Chic Mix", ["https://stream.rcs.revma.com/9sw5gp3w7guvv.mp3"]], ["Radio FG – webradios", "FG Chic Soul", ["https://stream.rcs.revma.com/y4r1v13w7guvv.mp3"]], ["Radio FG – webradios", "FG Chic Spa", ["https://stream.rcs.revma.com/ffynknv9n98uv"]], ["Radio FG – webradios", "FG Chic Vintage", ["https://stream.rcs.revma.com/csfyhrgr60bwv"]], ["Radio FG – webradios", "FG Circuit Party", ["https://stream.rcs.revma.com/rzqck8ad633vv"]], ["Radio FG – webradios", "FG Classics", ["https://stream.rcs.revma.com/37n8gxv9n98uv"]], ["Radio FG – webradios", "FG Dance", ["https://stream.rcs.revma.com/zfad8vm4srhvv"]], ["Radio FG – webradios", "FG Dance Hits", ["https://stream.rcs.revma.com/x1csugb6wzuvv.mp3"]], ["Radio FG – webradios", "FG Dancefloor", ["https://stream.rcs.revma.com/kv9m762w7guvv.mp3"]], ["Radio FG – webradios", "FG David Guetta", ["https://stream.rcs.revma.com/88h6r9dusd3vv"]], ["Radio FG – webradios", "FG Deep Dance", ["https://stream.rcs.revma.com/tmbhq479n98uv", "https://radiofg.impek.com/fgd.mp3"]], ["Radio FG – webradios", "FG Defected", ["https://stream.rcs.revma.com/423ppf862quvv.mp3"]], ["Radio FG – webradios", "FG Disco Funk", ["https://stream.rcs.revma.com/cpkhx08pq18uv"]], ["Radio FG – webradios", "FG Driving", ["https://stream.rcs.revma.com/yg315gmd633vv"]], ["Radio FG – webradios", "FG Hits", ["https://stream.rcs.revma.com/mxfbr0dusd3vv"]], ["Radio FG – webradios", "FG Mix Afro House", ["https://stream.rcs.revma.com/uv0x66bap98uv", "https://stream.rcs.revma.com/e88ff5a1e2uvv"]], ["Radio FG – webradios", "FG Mix Electro", ["https://stream.rcs.revma.com/ky42f360e2uvv"]], ["Radio FG – webradios", "FG Mix House", ["https://stream.rcs.revma.com/5kucq079n98uv"]], ["Radio FG – webradios", "FG Mix Melodic", ["https://stream.rcs.revma.com/h0n0zbh1t7uvv", "https://stream.rcs.revma.com/vat1rx60e2uvv"]], ["Radio FG – webradios", "FG Mix Trance", ["https://stream.rcs.revma.com/v025nezpey3vv"]], ["Radio FG – webradios", "FG New Wave", ["https://stream.rcs.revma.com/4vpbw1ad633vv"]], ["Radio FG – webradios", "FG Phonk & Gaming", ["https://stream.rcs.revma.com/vzx3q9762quvv"]], ["Radio FG – webradios", "FG Pop Electro", ["https://stream.rcs.revma.com/hdzyzvtbxd3vv"]], ["Radio FG – webradios", "FG Purple Disco Machine", ["https://stream.rcs.revma.com/xfnmkhw5b1bwv"]], ["Radio FG – webradios", "FG Remix", ["https://stream.rcs.revma.com/w1psqtmd342vv"]], ["Radio FG – webradios", "FG RnB Chic", ["https://stream.rcs.revma.com/kau7e6tbxd3vv"]], ["Radio FG – webradios", "FG RNLT", ["https://stream.rcs.revma.com/kg2bvya6wzuvv"]], ["Radio FG – webradios", "FG Running", ["https://stream.rcs.revma.com/ffn7zkskca3vv"]], ["Radio FG – webradios", "FG Starter", ["https://stream.rcs.revma.com/vww68g69n98uv"]], ["Radio FG – webradios", "FG Sunset", ["https://stream.rcs.revma.com/02s8zcv9898uv"]], ["Radio FG – webradios", "FG Tech House", ["https://stream.rcs.revma.com/007e1v9f772vv"]], ["Radio FG – webradios", "FG Techno", ["https://stream.rcs.revma.com/1z19ak79n98uv"]], ["Radio FG – webradios", "FG Training", ["https://stream.rcs.revma.com/8daakscap98uv"]], ["Radio FG – webradios", "FG Underground", ["https://radiofg.impek.com/ufg.mp3"]], ["Radio FG – webradios", "FG Woman DJs", ["https://stream.rcs.revma.com/yukrx3dusd3vv"]], ["Radio FG – webradios", "FG Xtra", ["https://stream.rcs.revma.com/w33p2cfap98uv"]], ["Radio FG – webradios", "Maxximum 90's", ["https://stream.rcs.revma.com/maygqbdap98uv"]], ["TV (son du direct)", "CNews", ["https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/cnews/live.livx/playlist.m3u8", "https://raw.githubusercontent.com/LeBazarDeBryan/XTVZ_/main/Stream/Live/CNews.m3u8"]]];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let custom=store.get('mr_custom',[]);
+let favs=store.get('mr_favs',['Nostalgie Rock 90','Radio FG','Fun Radio','CNews']);
+const health={};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const all=()=>RAW.map(([cat,name,urls])=>({cat,name,urls})).concat(custom.map(c=>({cat:'Mes flux',name:c.name,urls:[c.url]})));
+const PAL={'Radio France':['#ff3b5c','#7a1cff'],'Info & généralistes':['#2f7bff','#00d1ff'],'Musicales':['#a24bff','#ff4fd8'],'Fun Radio – webradios':['#ff1f8f','#ff8a00'],'Nostalgie – webradios':['#ffb800','#ff5e3a'],'Radio FG – webradios':['#00e0a4','#1b4dff'],'TV (son du direct)':['#ff2d2d','#2d6bff'],'Mes flux':['#6b6b80','#2a2a3a']};
+const pal=s=>PAL[s.cat]||PAL['Mes flux'];
+const avStyle=s=>{const [a,b]=pal(s);return `background:linear-gradient(135deg,${a},${b})`};
+const initials=n=>n.replace(/^(Nostalgie|FG|Fun Radio|Radio)\s+/i,'').replace(/[^\p{L}\p{N} ]/gu,'').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||n[0];
+const STAR='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 17.2l-5.9 3.3 1.4-6.6-5-4.5 6.6-.7z"/></svg>';
+let filter=store.get('mr_filter','Tout'),query='',cur=null,urlIdx=0,hls=null,playing=false;
+const vid=$('vid');
+vid.volume=store.get('mr_vol',.9);$('vol').value=vid.volume;
+$('kicker').innerHTML=`Sans pub dans l'appli · <b>${all().length} stations</b>`;
+
+function renderChips(){
+  const cats=['Tout','Favoris',...new Set(all().map(s=>s.cat))];
+  $('chips').innerHTML=cats.map(c=>{const n=c==='Tout'?all().length:c==='Favoris'?favs.length:all().filter(s=>s.cat===c).length;
+    return `<button class="chip" data-c="${esc(c)}" aria-pressed="${c===filter}">${c==='Favoris'?'★ ':''}${esc(c)}<b>${n}</b></button>`}).join('');
+}
+function tile(s){
+  const on=favs.includes(s.name),c=cur&&cur.name===s.name;
+  return `<div class="tile${c?' cur':''}" data-n="${esc(s.name)}" role="button" tabindex="0" aria-label="Écouter ${esc(s.name)}">
+    <button class="star${on?' on':''}" data-f="${esc(s.name)}" aria-label="${on?'Retirer des':'Ajouter aux'} favoris" aria-pressed="${on}">${STAR}</button>
+    <div class="av" style="${avStyle(s)}">${esc(initials(s.name))}<div class="pl">${c&&playing?'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>'}</div></div>
+    <div class="nm">${esc(s.name)}</div>
+    <div class="ct"><span class="hd ${health[s.name]||''}"></span>${esc(s.cat.replace(' – webradios',''))}</div></div>`;
+}
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
+function render(){
+  renderChips();
+  const q=norm(query),match=s=>!q||norm(s.name+' '+s.cat).includes(q);
+  const favList=favs.map(n=>all().find(s=>s.name===n)).filter(Boolean);
+  $('quick').innerHTML=favList.map(s=>`<button class="qf${cur&&cur.name===s.name?' cur':''}" data-n="${esc(s.name)}"><span class="av" style="${avStyle(s)}">${esc(initials(s.name))}</span>${esc(s.name)}</button>`).join('');
+  let html='';
+  if(filter==='Favoris'){
+    const l=favList.filter(match);
+    html+=`<h2>Mes favoris<span>${l.length}</span></h2>`+(l.length?`<div class="grid">${l.map(tile).join('')}</div>`:`<div class="empty">Touchez l'étoile d'une radio pour l'épingler ici.</div>`);
+  }else{
+    const groups={};
+    all().filter(s=>(filter==='Tout'||s.cat===filter)&&match(s)).forEach(s=>(groups[s.cat]=groups[s.cat]||[]).push(s));
+    for(const [c,l] of Object.entries(groups)) html+=`<h2>${esc(c)}<span>${l.length}</span></h2><div class="grid">${l.map(tile).join('')}</div>`;
+    if(!Object.keys(groups).length) html=`<div class="empty" style="margin-top:30px">Aucune radio ne correspond à « ${esc(query)} ».</div>`;
+  }
+  $('out').innerHTML=html;
+  updateNow();
+}
+function toggleFav(n){favs=favs.includes(n)?favs.filter(x=>x!==n):[...favs,n];store.set('mr_favs',favs);render();}
+function setStatus(t,cls){$('st').textContent=t;$('dot').className='dot '+(cls||'');}
+function updateNow(){
+  $('ttl').textContent=cur?cur.name:'Choisissez une radio';
+  $('dName').textContent=cur?cur.name:'Aucune radio';
+  if(cur){const [a,b]=pal(cur);document.documentElement.style.setProperty('--glow',a);document.documentElement.style.setProperty('--glow2',b);$('dAv').style.cssText=avStyle(cur);$('dAv').textContent=initials(cur.name);}
+  $('favNow').classList.toggle('on',!!cur&&favs.includes(cur.name));
+  $('pic').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4l13 8-13 8z"/>';
+  $('play').setAttribute('aria-label',playing?'Pause':'Lecture');
+  const live=playing&&$('dot').classList.contains('live');
+  $('onair').classList.toggle('live',live);
+  $('stage').classList.toggle('playing',live);
+  vid.classList.toggle('show',!!cur&&cur.cat.startsWith('TV'));
+}
+function stopEngine(){if(hls){hls.destroy();hls=null}vid.removeAttribute('src');vid.load();}
+function load(url){
+  stopEngine();
+  if(/\.m3u8/i.test(url)&&!vid.canPlayType('application/vnd.apple.mpegurl')){
+    if(!window.Hls||!Hls.isSupported())return fail('Lecteur HLS indisponible');
+    hls=new Hls({liveDurationInfinity:true});
+    hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)fail();});
+    hls.loadSource(url);hls.attachMedia(vid);
+  }else vid.src=url;
+  vid.play().catch(err=>{if(err.name==='NotAllowedError'){playing=false;setStatus('Touchez lecture','');updateNow();}});
+}
+function fail(msg){
+  if(!cur)return;
+  if(urlIdx<cur.urls.length-1){urlIdx++;setStatus('Flux de secours…','wait');load(cur.urls[urlIdx]);return;}
+  playing=false;health[cur.name]='ko';setStatus(msg||'Flux indisponible pour le moment','err');render();
+}
+function tune(s){
+  cur=s;urlIdx=0;playing=true;store.set('mr_last',s.name);
+  setStatus('Connexion…','wait');load(s.urls[0]);render();
+  if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:s.cat,album:'Ma Radio'});
+}
+function togglePlay(){
+  if(!cur){const f=all().find(s=>s.name===favs[0])||all()[0];return tune(f);}
+  if(playing){playing=false;stopEngine();setStatus('En pause','');render();}
+  else tune(cur);
+}
+function step(d){
+  const l=favs.map(n=>all().find(s=>s.name===n)).filter(Boolean);if(!l.length)return;
+  const i=cur?l.findIndex(s=>s.name===cur.name):-1;tune(l[(i+d+l.length)%l.length]);
+}
+vid.addEventListener('playing',()=>{playing=true;if(cur)health[cur.name]='ok';setStatus('En direct'+(urlIdx?' · flux de secours':''),'live');render();});
+vid.addEventListener('waiting',()=>{if(playing){setStatus('Mise en mémoire…','wait');updateNow();}});
+vid.addEventListener('error',()=>{if(playing&&!hls)fail();});
+
+const pick=n=>{const s=all().find(x=>x.name===n);if(s)(cur&&cur.name===s.name&&playing)?togglePlay():tune(s);};
+$('out').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();return toggleFav(f.dataset.f);}const t=e.target.closest('.tile');if(t)pick(t.dataset.n);});
+$('out').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('tile')){e.preventDefault();pick(e.target.dataset.n);}});
+$('quick').addEventListener('click',e=>{const b=e.target.closest('.qf');if(b)pick(b.dataset.n);});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(c){filter=c.dataset.c;store.set('mr_filter',filter);render();}});
+$('q').addEventListener('input',e=>{query=e.target.value.trim();render();});
+$('play').onclick=togglePlay;$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+$('favNow').onclick=()=>{if(cur)toggleFav(cur.name);};
+$('vol').oninput=e=>{vid.volume=+e.target.value;store.set('mr_vol',vid.volume);};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!/INPUT|BUTTON/.test(e.target.tagName)&&!e.target.classList.contains('tile')){e.preventDefault();togglePlay();}});
+if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('play',togglePlay);navigator.mediaSession.setActionHandler('pause',togglePlay);navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));}
+
+$('addBtn').onclick=()=>$('dlg').showModal();
+$('cancel').onclick=()=>$('dlg').close();
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const name=$('fName').value.trim(),url=$('fUrl').value.trim();if(!name||!url)return;custom=custom.filter(c=>c.name!==name).concat({name,url});store.set('mr_custom',custom);$('dlg').close();$('addForm').reset();filter='Mes flux';render();});
+
+function probe(url){
+  return new Promise(async res=>{
+    if(/\.m3u8/i.test(url)){try{const r=await fetch(url,{cache:'no-store'});res(r.ok&&(await r.text()).includes('#EXTM3U'));}catch(e){res(false)}return;}
+    const a=new Audio();a.muted=true;a.preload='auto';
+    const done=v=>{clearTimeout(t);a.removeAttribute('src');a.load();res(v)};
+    const t=setTimeout(()=>done(false),12000);
+    a.onloadeddata=()=>done(true);a.onerror=()=>done(false);a.src=url;
+  });
+}
+$('check').onclick=async()=>{
+  const btn=$('check'),T=$('checkT');
+  const list=all().filter(s=>filter==='Tout'||(filter==='Favoris'?favs.includes(s.name):s.cat===filter));
+  btn.disabled=true;let k=0,done=0,bad=0;list.forEach(s=>health[s.name]='wt');render();
+  const w=async()=>{while(k<list.length){const s=list[k++];let ok=false;for(const u of s.urls){if(await probe(u)){ok=true;break}}health[s.name]=ok?'ok':'ko';if(!ok)bad++;done++;T.textContent=`Vérification ${done}/${list.length}`;render();}};
+  await Promise.all(Array.from({length:6},w));
+  T.textContent=bad?`${bad} flux en panne`:'Tous les flux répondent';btn.disabled=false;
+};
+const last=store.get('mr_last',null);if(last)cur=all().find(s=>s.name===last)||null;
+render();
+}
+</script>
+</body>
+</html>
